@@ -4,6 +4,7 @@ set -euo pipefail
 ## constants
 SCRIPT_DIR="$(dirname "$0")"
 ID_CARD_FILE="$SCRIPT_DIR/ID_card.txt"
+SCORE_FILE="$SCRIPT_DIR/scores.txt"
 COOKIE="$SCRIPT_DIR/cookie.txt"
 USERNAME=""
 PASSWORD=""
@@ -35,9 +36,14 @@ function login() {
     fi
 }
 
+function storeScore() {
+    echo "User: $PLAYER, Score: $TOTAL_SCORE, Date: $(date --rfc-3339 d)" >> "$SCORE_FILE"
+}
+
 function play() {
   echo "What is your name?"
   read -r PLAYER
+  TOTAL_SCORE=0
   while true ; do
     ## the server output looks something like: '{"question": "Rihanna is a rugby player", "answer": "False"}'
     gameResponse=$(curl -X GET http://127.0.0.1:8000/game --silent --cookie "$COOKIE")
@@ -54,6 +60,7 @@ function play() {
       echo "Wrong answer, sorry!"
       echo "$PLAYER you have $((TOTAL_SCORE / 10)) correct answer(s)."
       echo "Your score is $TOTAL_SCORE points."
+      storeScore
       break
     fi
   done
@@ -81,10 +88,20 @@ while IFS= read -r option ; do
         play
       ;;
     2)
-        echo "Displaying scores"
+        if [ -f "$SCORE_FILE" ] && [ -s "$SCORE_FILE" ]; then
+            echo "Player scores"
+            cat "$SCORE_FILE"
+        else
+            echo "File not found or no scores in it!"
+        fi
       ;;
     3)
-        echo "Resetting scores"
+        if [ -f "$SCORE_FILE" ] && [ -s "$SCORE_FILE" ]; then
+          rm "$SCORE_FILE"
+          echo "File deleted successfully!"
+        else
+          echo "File not found or no scores in it!"
+        fi
       ;;
     *)
         echo "Invalid option!"
